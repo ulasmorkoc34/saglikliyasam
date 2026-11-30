@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EvFit – Evde Fitness</title>
+<style>
+:root{--bg:#12161c;--sf:#1b222c;--ln:#2a3340;--tx:#e8edf4;--mu:#8b97a8;--ac:#5b86ff;--ok:#3ddc97;--bad:#ff6b5e;color-scheme:dark}
+@media(prefers-color-scheme:light){:root{--bg:#f0f3f7;--sf:#fff;--ln:#d8dfe8;--tx:#161c24;--mu:#5d6b7c;--ac:#2f5bea;--ok:#12975f;--bad:#d9382b;color-scheme:light}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;padding-bottom:78px}
+h1,h2,h3{font-family:Bahnschrift,"Arial Narrow",system-ui,sans-serif;font-weight:700;margin:0;letter-spacing:.2px}
+main{max-width:720px;margin:auto;padding:14px}h1{font-size:26px;padding:6px 0 10px}h2{font-size:19px;margin:18px 0 8px}h3{font-size:16px}
+.c{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
+.r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.mu{color:var(--mu);font-size:13px}
+button,select,input{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 11px}
+button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}button.on{border-color:var(--ac);color:var(--ac);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,select{width:100%}label{display:block;font-size:13px;color:var(--mu)}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 2px;font-size:13px;color:var(--mu)}nav button.on{color:var(--ac);box-shadow:inset 0 3px var(--ac)}
+svg.f{width:130px;height:130px;flex:none;background:var(--bg);border-radius:10px}
+svg.f *{fill:none;stroke:var(--tx);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}svg.f .fl{stroke:var(--ln);stroke-width:3}svg.f .wt{fill:var(--ac);stroke:var(--ac);stroke-width:6}
+.ch{width:40px;height:40px;padding:0;border-radius:50%}.ch.d{background:var(--ok);border-color:var(--ok);color:#06241a}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--ln);color:var(--mu)}.lk{opacity:.45}
+.b{height:9px;background:var(--bg);border-radius:9px;overflow:hidden;margin:4px 0 9px}.b i{display:block;height:100%;background:var(--ac)}.b.o i{background:var(--bad)}.b.k i{background:var(--ok)}
+.bs{display:flex;align-items:flex-end;gap:2px;height:90px;position:relative;border-bottom:1px solid var(--ln)}.bs i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-height:1px}.bs i.o{background:var(--bad)}.bs u{position:absolute;left:0;right:0;border-top:1px dashed var(--mu)}
+#tm,#ts{position:fixed;left:50%;transform:translateX(-50%);max-width:92%;border-radius:10px;padding:10px 14px;z-index:9}
+#tm{top:10px;background:var(--ac);color:#fff;display:none;font-weight:600}#ts{bottom:86px;background:var(--tx);color:var(--bg);display:none}
+.th{width:54px;height:54px;object-fit:cover;border-radius:8px}.big{font:700 30px Bahnschrift,"Arial Narrow",sans-serif}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style></head><body>
+<div id="tm"></div><div id="ts" role="status"></div>
+<main><h1>EvFit</h1><div id="v"></div></main>
+<nav id="nv"></nav>
+<script>
+const $=s=>document.querySelector(s),D=()=>new Date().toLocaleDateString('sv'),R=Math.round;
+let S=JSON.parse(localStorage.evfit||'null')||{p:{sex:'m',age:25,h:175,w:75,gw:70,act:1.55,goal:'lose'},lvl:1,cfg:{},log:{},wt:[],key:''};
+const save=()=>localStorage.evfit=JSON.stringify(S);
+const LV={1:[2,12,60],2:[3,10,75],3:[4,8,90]},G={kol:'Kol',bilek:'Bilek',sirt:'Sırt',gogus:'Göğüs',v:'V-Gövde'};
+const cf=g=>S.cfg[g]||(S.cfg[g]=[...LV[S.lvl]]);
+const day=()=>S.log[D()]||(S.log[D()]={sets:0,done:{},water:0,k:0,p:0,c:0,f:0,meals:[],fired:{}});
+// Hareketler: [ad, ekipman, açılan seviye, poz A, poz B, ipucu]  poz=[gövde,bacak,üst kol,ön kol,bilek]
+const E={
+kol:[['Dambıl Biceps Curl','Dambıl',1,[0,0,0,0],[0,0,0,150],'Dirsekleri gövdeye sabitle, kaldırırken nefes ver.'],
+['Z-Bar Curl','Z bar',1,[0,0,5,0],[0,0,5,145],'Z bar bileğini rahat bırakır; sallanma yok.'],
+['Düz Bar Curl','Düz bar',2,[0,0,0,0],[0,0,0,150],'Omuzlar geride, sadece dirsekten kıvır.'],
+['Z-Bar Skull Crusher (Triceps)','Z bar',2,[-90,90,180,100],[-90,90,180,180],'Üst kol sabit, sadece dirsekten aç.'],
+['Dambıl Overhead Triceps','Dambıl',3,[0,0,180,-150],[0,0,180,180],'Dirsekler kulağa yakın kalsın.']],
+bilek:[['Bilek Curl (avuç yukarı)','Dambıl',1,[0,0,0,90,-50],[0,0,0,90,60],'Ön kolu dizine/sehpaya yasla, sadece bilek hareket etsin.'],
+['Ters Bilek Curl','Düz bar',1,[0,0,0,90,50],[0,0,0,90,-60],'Hafif ağırlık kullan, bilek sağlığı için yavaş çalış.'],
+['Z-Bar Bilek Curl','Z bar',2,[0,0,0,90,-50],[0,0,0,90,60],'Hareketi tam aralıkta yap, 2 sn inişte kal.'],
+['Hammer Curl','Dambıl',3,[0,0,0,0],[0,0,0,150],'Avuç içleri birbirine bakar; ön kol ve kavrama gelişir.']],
+sirt:[['Dambıl Kürek Çekişi','Dambıl',1,[70,10,0,0],[70,10,-70,-20],'Sırtı düz tut, dirseği kalçaya doğru çek.'],
+['Düz Bar Bent-Over Row','Düz bar',2,[70,10,0,0],[70,10,-70,-20],'Kürek kemiklerini birbirine sık.'],
+['Dambıl Pullover','Dambıl',2,[-90,90,180,180],[-90,90,-90,-90],'Kollar hafif bükülü, sırt ve göğüs gerilir.'],
+['Düz Bar Romanian Deadlift','Düz bar',3,[0,0,0,0],[70,10,0,0],'Kalçayı geriye it, bel düz kalsın.']],
+gogus:[['Dambıl Floor Press','Dambıl',1,[-90,90,90,180],[-90,90,180,180],'Dirsekler yere değene kadar in, güçlü it.'],
+['Düz Bar Floor Press','Düz bar',2,[-90,90,90,180],[-90,90,180,180],'Barı göğüs hizasında kontrollü indir.'],
+['Dambıl Fly (yerde)','Dambıl',2,[-90,90,100,100],[-90,90,180,180],'Dirsekler hafif bükülü, kucaklar gibi aç-kapat.'],
+['Z-Bar Dar Tutuş Press','Z bar',3,[-90,90,90,180],[-90,90,180,180],'Triceps ve iç göğüs çalışır.']],
+v:[['Dambıl Omuz Press','Dambıl',1,[0,0,40,180],[0,0,180,180],'Omuz genişliği = V şeklinin üst kısmı.'],
+['Düz Bar Upright Row','Düz bar',2,[0,0,0,0],[0,0,80,-40],'Dirsekler eli yönlendirsin, omuz hizasını geçme.'],
+['Dambıl Raise (omuz)','Dambıl',3,[0,0,0,0],[0,0,90,90],'Kollar hafif bükülü, sallanmadan kaldır.']]};
+const TIP='V-gövde için üç şey: (1) geniş sırt: kürek çekişleri ve pullover, (2) geniş omuz: press ve raise, (3) dar bel: karın bölgesinde kalori açığı ve düz duruş. Haftada her bölgeyi 2 kez çalıştır, 48 saat dinlendir.';
+// hedefler
+function T(){const q=S.p,b=10*q.w+6.25*q.h-5*q.age+(q.sex=='m'?5:-161),k=Math.max(1200,R(b*q.act+{lose:-500,keep:0,gain:300}[q.goal])),p=R(q.w*1.8),f=R(k*.25/9);
+return{k,p,f,c:R((k-p*4-f*9)/4),m:k<1800?3:k<2600?4:5,wa:R(q.w*35),wk:R(Math.abs(q.w-q.gw)/.5)}}
+// bildirim
+function toast(m){const e=$('#ts');e.textContent=m;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',5000)}
+function ntf(t,b){toast(t+' '+b);if('Notification' in window&&Notification.permission=='granted')new Notification(t,{body:b})}
+function chk(){const d=day(),t=T(),f=d.fired;
+if(d.k>t.k&&!f.k){f.k=1;ntf('Kalori hedefini aştın ⚠️',`${R(d.k)} / ${t.k} kcal`)}
+if(d.p>=t.p&&!f.p){f.p=1;ntf('Protein hedefi tamam 💪',t.p+' g')}
+if(d.water>=t.wa&&!f.w){f.w=1;ntf('Su hedefi tamam 💧',t.wa+' ml')}save()}
+function tick(){const d=day(),n=new Date(),hm=n.toTimeString().slice(0,5),h=n.getHours(),t=T(),f=d.fired;
+({3:['08:30','13:00','19:30'],4:['08:00','12:30','16:30','20:00'],5:['08:00','10:30','13:00','16:30','20:00']})[t.m].forEach((x,i)=>{if(hm==x&&!f['m'+x]){f['m'+x]=1;ntf('Öğün zamanı 🍽️',`${i+1}. öğün, hedef ≈ ${R(t.k/t.m)} kcal`)}});
+if(n.getMinutes()==0&&h>=10&&h<=20&&d.water<t.wa*(h-8)/13&&!f['s'+h]){f['s'+h]=1;ntf('Su içme zamanı 💧',`${d.water} / ${t.wa} ml`)}
+if(hm=='18:00'&&!d.sets&&!f.a18){f.a18=1;ntf('Antrenman saati 🏋️','Bugün henüz set yapmadın.')}save()}
+setInterval(tick,30000);
+// dinlenme sayacı
+let ti;function rest(s){clearInterval(ti);const e=$('#tm');e.style.display='block';ti=setInterval(()=>{e.textContent='Dinlen: '+s+' sn';if(s--<=0){clearInterval(ti);e.textContent='Hazır, sıradaki set!';setTimeout(()=>e.style.display='none',2500)}},1000)}
+// animasyon
+const rd=a=>a*Math.PI/180,dr=a=>[Math.sin(rd(a)),Math.cos(rd(a))],ad=(p,d,l)=>[p[0]+d[0]*l,p[1]+d[1]*l];let AN=[];
+function draw(s,A,B,k){const[t,l,a,f,w]=[0,1,2,3,4].map(i=>(A[i]||0)+((B[i]||0)-(A[i]||0))*k),hip=[0,0],td=[Math.sin(rd(t)),-Math.cos(rd(t))],
+sh=ad(hip,td,60),hd=ad(sh,td,20),ft=ad(hip,dr(l),76),el=ad(sh,dr(a),34),hn=ad(el,dr(f),32),wp=ad(hn,dr(f+w),12),P=[hip,sh,hd,ft,el,hn,wp],
+xs=P.map(p=>p[0]),dx=100-(Math.min(...xs)+Math.max(...xs))/2,dy=184-Math.max(...P.map(p=>p[1])),q=p=>(p[0]+dx).toFixed(1)+','+(p[1]+dy).toFixed(1),set=(c,v)=>s.querySelector(c).setAttribute('points',v);
+set('.lg',q(hip)+' '+q(ft));set('.to',q(hip)+' '+q(sh));set('.ar',q(sh)+' '+q(el)+' '+q(hn));
+const h=s.querySelector('.hd');h.setAttribute('cx',hd[0]+dx);h.setAttribute('cy',hd[1]+dy);const o=s.querySelector('.wt');o.setAttribute('cx',wp[0]+dx);o.setAttribute('cy',wp[1]+dy)}
+(function loop(t){AN.forEach(([s,A,B])=>draw(s,A,B,(1-Math.cos(t/1100))/2));requestAnimationFrame(loop)})(0);
+const SVG='<svg class="f" viewBox="0 0 200 200" aria-hidden="true"><line class="fl" x1="10" x2="190" y1="188" y2="188"/><polyline class="lg"/><polyline class="to"/><circle class="hd" r="10"/><polyline class="ar"/><circle class="wt" r="8"/></svg>';
+// görünümler
+let tb='w',cg='kol',rg=7,pend=null;
+const bar=(l,v,m,u)=>`<div class="r sp"><span>${l}</span><span class="mu">${R(v)} / ${m} ${u}</span></div><div class="b ${v>m?'o':v>=m?'k':''}"><i style="width:${Math.min(100,v/m*100)}%"></i></div>`;
+const V={
+w(){const c=cf(cg),d=day();let h=`<div class="c"><div class="mu">Seviye (kademeli program)</div><div class="r">${[1,2,3].map(n=>`<button class="${S.lvl==n?'on':''}" onclick="lv(${n})">Seviye ${n}</button>`).join('')}</div><div class="mu">Seviye yükseldikçe yeni hareketler açılır; set ve tekrar varsayılanları değişir.</div></div>
+<div class="r">${Object.entries(G).map(([k,n])=>`<button class="${cg==k?'on':''}" onclick="cg='${k}';ren()">${n}</button>`).join('')}</div>
+<div class="c" style="margin-top:10px"><h3>${G[cg]} – set ayarı (tüm hareketler)</h3><div class="g2" style="grid-template-columns:repeat(3,1fr);margin-top:6px">
+${[['Set',0,1],['Tekrar',1,1],['Dinlenme sn',2,15]].map(([n,i,s])=>`<div><label>${n}</label><div class="r" style="flex-wrap:nowrap"><button onclick="st('${cg}',${i},-${s})">−</button><b>${c[i]}</b><button onclick="st('${cg}',${i},${s})">+</button></div></div>`).join('')}</div></div>`;
+if(cg=='v')h+=`<div class="c mu">${TIP}</div>`;
+return h+E[cg].map(e=>{const lk=e[2]>S.lvl,n=d.done[e[0]]||0;return`<div class="c ${lk?'lk':''}"><div class="r" style="flex-wrap:nowrap">${SVG}<div><h3>${e[0]}</h3><span class="tag">${e[1]}</span> ${lk?'<span class="tag">Seviye '+e[2]+'</span>':''}<div class="mu">${e[5]}</div></div></div>
+<div class="r" style="margin-top:8px"><span class="mu">${c[0]}×${c[1]}</span>${lk?'':Array.from({length:c[0]},(_,i)=>`<button class="ch ${i<n?'d':''}" onclick="tg('${e[0]}',${i})">${i+1}</button>`).join('')}</div></div>`}).join('')},
+p(){const d=day(),t=T(),q=S.p,l=S.wt.slice(-5).reverse(),days=Object.keys(S.log).filter(k=>S.log[k].sets).sort().reverse();let s=0,x=new Date();while(S.log[x.toLocaleDateString('sv')]?.sets){s++;x=new Date(x-864e5)}
+return`<div class="c"><div class="big">${s} gün</div><div class="mu">üst üste antrenman serisi · bugün ${d.sets} set</div></div>
+<div class="c"><h3>Su 💧</h3>${bar('Bugün',d.water,t.wa,'ml')}<div class="r"><button class="p" onclick="wa(250)">+250 ml</button><button onclick="wa(500)">+500 ml</button><button onclick="wa(-250)">−250</button><span class="mu">${Math.ceil(t.wa/250)} bardak hedef</span></div></div>
+<div class="c"><h3>Kilo</h3><div class="mu">Şu an ${q.w} kg · hedef ${q.gw} kg · kalan ${Math.abs(q.w-q.gw).toFixed(1)} kg (≈ ${t.wk} hafta, haftada 0,5 kg)</div>
+<div class="r" style="margin:8px 0"><input id="wi" type="number" step="0.1" placeholder="Bugünkü kilo" style="flex:1"><button class="p" onclick="aw()">Kaydet</button></div>${l.map(w=>`<div class="mu">${w.d} – ${w.w} kg</div>`).join('')||'<div class="mu">Henüz kilo kaydı yok.</div>'}</div>`},
+y(){const d=day(),t=T();return`<div class="c"><div class="big">${R(d.k)} <span class="mu">/ ${t.k} kcal</span></div>${bar('Protein',d.p,t.p,'g')}${bar('Karbonhidrat',d.c,t.c,'g')}${bar('Yağ',d.f,t.f,'g')}<div class="mu">${d.meals.length} / ${t.m} öğün · öğün başına ≈ ${R(t.k/t.m)} kcal</div></div>
+<div class="c"><h3>Yemek ekle</h3><div class="r" style="margin:8px 0"><input id="ph" type="file" accept="image/*" capture="environment" onchange="pic(this)" style="flex:1">${pend?`<img class="th" src="${pend.th}" alt="">`:''}</div>
+<button onclick="est()" style="width:100%;margin-bottom:8px">📷 Fotoğraftan tahmin et (API anahtarı gerekir)</button>
+<select id="qf" onchange="qk(this.value)"><option value="">Hazır listeden seç…</option>${Object.keys(F).map(n=>`<option>${n}</option>`).join('')}</select>
+<div class="g2" style="margin-top:8px"><div><label>Yemek adı</label><input id="mn"></div><div><label>kcal</label><input id="mk" type="number"></div><div><label>Protein g</label><input id="mp" type="number"></div><div><label>Karbonhidrat g</label><input id="mc" type="number"></div><div><label>Yağ g</label><input id="mf" type="number"></div><div style="align-self:end"><button class="p" style="width:100%" onclick="am()">Ekle</button></div></div></div>
+${d.meals.map((m,i)=>`<div class="c r" style="flex-wrap:nowrap">${m.th?`<img class="th" src="${m.th}" alt="">`:''}<div style="flex:1"><b>${m.n}</b><div class="mu">${m.k} kcal · P ${m.p} · K ${m.c} · Y ${m.f}</div></div><button onclick="dm(${i})" aria-label="Sil">✕</button></div>`).join('')}`},
+r(){const t=T(),a=[];for(let i=rg-1;i>=0;i--)a.push(S.log[new Date(Date.now()-i*864e5).toLocaleDateString('sv')]||{k:0,sets:0,water:0,p:0}),sum=(f)=>a.reduce((s,x)=>s+(x[f]||0),0),lg=a.filter(x=>x.k);
+const av=lg.length?R(sum('k')/lg.length):0,ov=a.filter(x=>x.k>t.k).length,ws=S.wt.filter(w=>w.d>=new Date(Date.now()-rg*864e5).toLocaleDateString('sv')),dw=ws.length>1?(ws.at(-1).w-ws[0].w).toFixed(1):'–';
+const bs=(f,g,lim)=>`<div class="bs">${a.map(x=>`<i class="${lim&&x[f]>g?'o':''}" style="height:${Math.min(100,(x[f]||0)/(g*1.4)*100)}%"></i>`).join('')}<u style="bottom:${100/1.4}%"></u></div>`;
+return`<div class="r"><button class="${rg==7?'on':''}" onclick="rg=7;ren()">Haftalık</button><button class="${rg==30?'on':''}" onclick="rg=30;ren()">Aylık</button></div>
+<div class="c" style="margin-top:10px"><div class="g2"><div><div class="big">${av}</div><div class="mu">ort. kcal (hedef ${t.k})</div></div><div><div class="big">${ov}</div><div class="mu">hedefi aşılan gün</div></div><div><div class="big">${sum('sets')}</div><div class="mu">toplam set</div></div><div><div class="big">${dw}</div><div class="mu">kilo değişimi (kg)</div></div></div></div>
+<div class="c"><h3>Kalori</h3>${bs('k',t.k,1)}</div><div class="c"><h3>Su (ml)</h3>${bs('water',t.wa)}</div><div class="c"><h3>Protein (g)</h3>${bs('p',t.p)}</div><div class="c"><h3>Set sayısı</h3>${bs('sets',Math.max(8,...a.map(x=>x.sets)))}</div>`},
+f(){const q=S.p,t=T(),fl=(k,n,o)=>`<div><label>${n}</label>${o?`<select id="p_${k}">${o.map(([v,x])=>`<option value="${v}" ${q[k]==v?'selected':''}>${x}</option>`).join('')}</select>`:`<input id="p_${k}" type="number" value="${q[k]}">`}</div>`;
+return`<div class="c"><div class="g2">${fl('sex','Cinsiyet',[['m','Erkek'],['f','Kadın']])}${fl('age','Yaş')}${fl('h','Boy (cm)')}${fl('w','Kilo (kg)')}${fl('gw','Hedef kilo (kg)')}${fl('act','Aktivite',[[1.2,'Hareketsiz'],[1.375,'Hafif'],[1.55,'Orta'],[1.725,'Yüksek']])}${fl('goal','Hedef',[['lose','Kilo ver'],['keep','Koru'],['gain','Kilo al']])}<div style="align-self:end"><button class="p" style="width:100%" onclick="sp()">Hesapla ve kaydet</button></div></div></div>
+<div class="c"><h3>Günlük hedeflerin</h3><div class="mu">${t.k} kcal · ${t.p} g protein · ${t.c} g karbonhidrat · ${t.f} g yağ · ${t.m} öğün · ${t.wa} ml su</div></div>
+<div class="c"><h3>Bildirimler</h3><button onclick="Notification.requestPermission().then(()=>toast('Bildirim izni: '+Notification.permission))">Bildirimlere izin ver</button><div class="mu">Öğün, su ve antrenman hatırlatmaları; hedef aşımı uyarıları. Tarayıcı sekmesi açıkken çalışır.</div></div>
+<div class="c"><h3>Fotoğraftan kalori (isteğe bağlı)</h3><input id="ky" type="password" placeholder="Anthropic API anahtarı" value="${S.key}" onchange="S.key=this.value;save()"><div class="mu">Anahtar yalnızca bu tarayıcıda saklanır. Yoksa kalori değerlerini elle veya hazır listeden gir.</div></div>
+<button onclick="if(confirm('Tüm veriler silinsin mi?')){localStorage.removeItem('evfit');location.reload()}">Tüm verileri sıfırla</button>`}};
+const F={'Yumurta (1)':[78,6,1,5],'Ekmek (1 dilim)':[80,3,15,1],'Pilav (1 porsiyon)':[200,4,40,2],'Tavuk göğsü (150 g)':[248,46,0,5],'Mercimek çorbası':[180,10,28,3],'Yoğurt (1 kase)':[100,6,8,5],'Muz':[105,1,27,0],'Elma':[95,1,25,0],'Fındık (30 g)':[190,4,5,18],'Ton balığı (1 kutu)':[130,28,0,1],'Makarna (1 porsiyon)':[220,8,43,2],'Köfte (4 adet)':[300,22,6,20],'Yulaf (40 g)':[150,5,27,3],'Süt (1 bardak)':[120,6,9,6]};
+const TB=[['w','Antrenman'],['p','İlerleme'],['y','Yemek'],['r','Rapor'],['f','Profil']];
+function ren(){$('#nv').innerHTML=TB.map(([k,n])=>`<button class="${tb==k?'on':''}" onclick="tb='${k}';ren()">${n}</button>`).join('');$('#v').innerHTML=V[tb]();AN=[];
+if(tb=='w')document.querySelectorAll('svg.f').forEach((s,i)=>{const e=E[cg][i];AN.push([s,e[3],e[4]])})}
+// eylemler
+function lv(n){S.lvl=n;S.cfg={};save();ren()}
+function st(g,i,d){const c=cf(g),m=[[1,8],[1,30],[15,180]][i];c[i]=Math.min(m[1],Math.max(m[0],c[i]+d));save();ren()}
+function tg(n,i){const d=day(),c=cf(cg),v=d.done[n]||0;if(i==v){d.done[n]=v+1;d.sets++;rest(c[2])}else if(i==v-1){d.done[n]=v-1;d.sets--}save();ren()}
+function wa(n){const d=day();d.water=Math.max(0,d.water+n);save();chk();ren()}
+function aw(){const v=+$('#wi').value;if(!v)return;S.wt=S.wt.filter(w=>w.d!=D());S.wt.push({d:D(),w:v});S.p.w=v;save();ren()}
+function sp(){['sex','age','h','w','gw','act','goal'].forEach(k=>{const v=$('#p_'+k).value;S.p[k]=['sex','goal'].includes(k)?v:+v});save();ren();toast('Hedefler güncellendi')}
+function qk(n){const f=F[n];if(!f)return;[$('#mn').value,$('#mk').value,$('#mp').value,$('#mc').value,$('#mf').value]=[n,...f]}
+function am(){const d=day(),m={n:$('#mn').value||'Yemek',k:+$('#mk').value||0,p:+$('#mp').value||0,c:+$('#mc').value||0,f:+$('#mf').value||0,th:pend?.th||''};d.meals.push(m);d.k+=m.k;d.p+=m.p;d.c+=m.c;d.f+=m.f;pend=null;save();chk();ren()}
+function dm(i){const d=day(),m=d.meals.splice(i,1)[0];d.k-=m.k;d.p-=m.p;d.c-=m.c;d.f-=m.f;save();ren()}
+function pic(inp){const fl=inp.files[0];if(!fl)return;const im=new Image();im.onload=()=>{const sc=(w,t)=>{const k=Math.min(1,w/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',t)};pend={th:sc(120,.6),big:sc(640,.7)};ren()};im.src=URL.createObjectURL(fl)}
+async function est(){if(!pend)return toast('Önce bir yemek fotoğrafı seç.');if(!S.key)return toast('Profil sekmesine API anahtarı ekle veya değerleri elle gir.');toast('Analiz ediliyor…');
+try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:300,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:pend.big.split(',')[1]}},{type:'text',text:'Bu yemeğin porsiyonunu tahmin et ve sadece JSON döndür: {"ad":"","kcal":0,"p":0,"c":0,"f":0}'}]}]})}),j=await r.json(),o=JSON.parse(j.content[0].text.match(/\{[\s\S]*\}/)[0]);
+[$('#mn').value,$('#mk').value,$('#mp').value,$('#mc').value,$('#mf').value]=[o.ad,o.kcal,o.p,o.c,o.f];toast('Tahmin hazır, kontrol edip Ekle de.')}catch(e){toast('Tahmin alınamadı: anahtarı kontrol et.')}}
+ren();tick();
+</script></body></html>
